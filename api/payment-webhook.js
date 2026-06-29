@@ -64,22 +64,25 @@ async function verifyPayment(paymentId) {
   return data.status === 'succeeded';
 }
 
-// Отправка письма через Resend
+// Отправка письма через Brevo (Sendinblue)
 async function sendGuideEmail(email, paymentId) {
-  const resendKey = process.env.RESEND_API_KEY;
+  const brevoKey = process.env.BREVO_API_KEY;
   const guideUrl = process.env.GUIDE_DOWNLOAD_URL; // ссылка на Google Drive
 
-  const response = await fetch('https://api.resend.com/emails', {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${resendKey}`,
+      'api-key': brevoKey,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: process.env.FROM_EMAIL, // например: guide@твойдомен.ru
-      to: email,
+      sender: {
+        name: process.env.FROM_NAME || 'Mila Ushakova',
+        email: process.env.FROM_EMAIL,
+      },
+      to: [{ email }],
       subject: 'Ваш гайд — система цветовых сочетаний',
-      html: `
+      htmlContent: `
         <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; color: #2a1535;">
           <h1 style="font-size: 24px; font-weight: normal; margin-bottom: 24px;">
             Спасибо за покупку!
@@ -107,7 +110,7 @@ async function sendGuideEmail(email, paymentId) {
 
   if (!response.ok) {
     const err = await response.json();
-    throw new Error(`Resend error: ${JSON.stringify(err)}`);
+    throw new Error(`Brevo error: ${JSON.stringify(err)}`);
   }
 
   return response.json();
